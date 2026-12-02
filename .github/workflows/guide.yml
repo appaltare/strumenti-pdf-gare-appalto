@@ -1,0 +1,31 @@
+name: Aggiorna le guide
+
+# Ogni giorno riscarica le guide PDF pubbliche da appaltare.com/guide/ e le salva se sono cambiate:
+# le guide di Appaltare si rigenerano a ogni modifica del servizio, qui restano sempre allineate.
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica le guide
+        run: |
+          set -e
+          for g in cerca-gare alert gare-salvate configurazione-iniziale profilo documenti piani motore-analisi moduli-ente preventivi-dei jarvis; do
+            curl -fsSL -A "strumenti-pdf-gare-appalto (github.com/appaltare)" "https://appaltare.com/guide/tutorial-$g.pdf" -o "guide/guida-$g.pdf.nuovo"
+            head -c 4 "guide/guida-$g.pdf.nuovo" | grep -q "%PDF" && mv "guide/guida-$g.pdf.nuovo" "guide/guida-$g.pdf" || rm -f "guide/guida-$g.pdf.nuovo"
+          done
+      - name: Salva
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add guide
+          git diff --cached --quiet || git commit -m "guide aggiornate da appaltare.com"
+          git push
